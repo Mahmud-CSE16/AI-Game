@@ -54,6 +54,15 @@ playerOneCurrentCol = -1;
 playerTwoCurrentRow = -1;
 playerTwoCurrentCol = -1;
 
+KNIGHT_OFFSETS = (
+	(-2, -1), (-2, 1),
+	(-1, -2), (-1, 2),
+	(1, -2), (1, 2),
+	(2, -1), (2, 1)
+)
+
+MAX_DEPTH = 4
+
 
 # ---------
 # FUNCTIONS
@@ -89,6 +98,25 @@ def mark_square(row, col, player):
 	print ("----------------------------------------------------")
 
 
+def get_knight_moves(board_state, currentRow, currentCol):
+	if currentRow == -1 and currentCol == -1:
+		moves = []
+		for row in range(BOARD_ROWS):
+			for col in range(BOARD_COLS):
+				if board_state[row][col] == 0:
+					moves.append((row, col))
+		return moves
+
+	moves = []
+	for drow, dcol in KNIGHT_OFFSETS:
+		row = currentRow + drow
+		col = currentCol + dcol
+		if -1 < row < BOARD_ROWS and -1 < col < BOARD_COLS and board_state[row][col] == 0:
+			moves.append((row, col))
+
+	return moves
+
+
 def available_square(row, col, player):
 	if(player == 1):
 		currentRow = playerOneCurrentRow
@@ -97,17 +125,7 @@ def available_square(row, col, player):
 		currentRow = playerTwoCurrentRow
 		currentCol = playerTwoCurrentCol
 
-	return (board[row][col] == 0 and ( 
-		(currentRow == -1 and currentCol==-1) or
-		(currentRow-2 == row and currentCol-1 == col) or
-		(currentRow-2 == row and currentCol+1 == col) or
-		(currentRow-1 == row and currentCol-2 == col) or
-		(currentRow-1 == row and currentCol+2 == col) or
-		(currentRow+1 == row and currentCol-2 == col) or
-		(currentRow+1 == row and currentCol+2 == col) or
-		(currentRow+2 == row and currentCol-1 == col) or
-		(currentRow+2 == row and currentCol+1 == col)
-	))				
+	return (row, col) in get_knight_moves(board, currentRow, currentCol)
 
 def is_board_full():
 	for row in range(BOARD_ROWS):
@@ -125,27 +143,26 @@ def check_lose(player):
 		currentRow = playerTwoCurrentRow
 		currentCol = playerTwoCurrentCol
 
-
-	if(currentRow == -1 or currentCol == -1):
-		return False
-
-	return not (
-		(-1 < currentRow-2 and currentRow-2 < BOARD_ROWS and -1 < currentCol-1 and currentCol-1 < BOARD_COLS and board[currentRow-2][currentCol-1] == 0 ) or
-		(-1 < currentRow-2 and currentRow-2 < BOARD_ROWS and -1 < currentCol+1 and currentCol+1 < BOARD_COLS and board[currentRow-2][currentCol+1] == 0 ) or
-		(-1 < currentRow-1 and currentRow-1 < BOARD_ROWS and -1 < currentCol-2 and currentCol-2 < BOARD_COLS and board[currentRow-1][currentCol-2] == 0 ) or
-		(-1 < currentRow-1 and currentRow-1 < BOARD_ROWS and -1 < currentCol+2 and currentCol+2 < BOARD_COLS and board[currentRow-1][currentCol+2] == 0 ) or
-		(-1 < currentRow+1 and currentRow+1 < BOARD_ROWS and -1 < currentCol-2 and currentCol-2 < BOARD_COLS and board[currentRow+1][currentCol-2] == 0 ) or
-		(-1 < currentRow+1 and currentRow+1 < BOARD_ROWS and -1 < currentCol+2 and currentCol+2 < BOARD_COLS and board[currentRow+1][currentCol+2] == 0 ) or
-		(-1 < currentRow+2 and currentRow+2 < BOARD_ROWS and -1 < currentCol-1 and currentCol-1 < BOARD_COLS and board[currentRow+2][currentCol-1] == 0 ) or
-		(-1 < currentRow+2 and currentRow+2 < BOARD_ROWS and -1 < currentCol+1 and currentCol+1 < BOARD_COLS and board[currentRow+2][currentCol+1] == 0 )
-	)
+	return len(get_knight_moves(board, currentRow, currentCol)) == 0
 
 def restart():
+	global losePlayer
+	global playerOneCurrentRow
+	global playerOneCurrentCol
+	global playerTwoCurrentRow
+	global playerTwoCurrentCol
+
 	screen.fill( BG_COLOR )
 	draw_lines()
 	for row in range(BOARD_ROWS):
 		for col in range(BOARD_COLS):
 			board[row][col] = 0
+
+	losePlayer = 0
+	playerOneCurrentRow = -1
+	playerOneCurrentCol = -1
+	playerTwoCurrentRow = -1
+	playerTwoCurrentCol = -1
 
 
 
@@ -156,9 +173,6 @@ def bestMove(player = 2):
 	global playerTwoCurrentCol
 	global playerTwoCurrentRow
 
-
-
-
 	if(player == 1):
 		currentRow = playerOneCurrentRow
 		currentCol = playerOneCurrentCol
@@ -166,91 +180,17 @@ def bestMove(player = 2):
 		currentRow = playerTwoCurrentRow
 		currentCol = playerTwoCurrentCol
 
+	for row, col in get_knight_moves(board, currentRow, currentCol):
+		board[row][col] = 2
+		score = minimax(board, 1, playerOneCurrentRow, playerOneCurrentCol, row, col, 1, False)
+		board[row][col] = 0
 
-	if(currentRow == -1 or currentCol == -1):
-		for row in range(BOARD_ROWS):
-			for col in range(BOARD_COLS):
-				if(board[row][col] == 0):
-					board[row][col] = 2
-					score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,row,col,0,False)
-					board[row][col] = 0
-
-					if(score>bestScore):
-						bestScore = score
-						move = (row,col)
-
-	if(-1 < currentRow-2 and currentRow-2 < BOARD_ROWS and -1 < currentCol-1 and currentCol-1 < BOARD_COLS and board[currentRow-2][currentCol-1] == 0 ):
-		board[currentRow-2][currentCol-1] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow-2 , currentCol-1,0,False)
-		board[currentRow-2][currentCol-1] = 0
-
-		if(score>bestScore):
+		if(score > bestScore):
 			bestScore = score
-			move = (currentRow-2 , currentCol-1)
+			move = (row, col)
 
-	if(-1 < currentRow-2 and currentRow-2 < BOARD_ROWS and -1 < currentCol+1 and currentCol+1 < BOARD_COLS and board[currentRow-2][currentCol+1] == 0 ):
-		board[currentRow-2][currentCol+1] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow-2,currentCol+1,0,False)
-		board[currentRow-2][currentCol+1] = 0
-
-		if(score>bestScore):
-			bestScore = score
-			move = (currentRow-2,currentCol+1)
-
-	if(-1 < currentRow-1 and currentRow-1 < BOARD_ROWS and -1 < currentCol-2 and currentCol-2 < BOARD_COLS and board[currentRow-1][currentCol-2] == 0 ):
-		board[currentRow-1][currentCol-2] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow-1,currentCol-2,0,False)
-		board[currentRow-1][currentCol-2] = 0
-
-		if(score>bestScore):
-			bestScore = score
-			move = (currentRow-1,currentCol-2)
-
-	if(-1 < currentRow-1 and currentRow-1 < BOARD_ROWS and -1 < currentCol+2 and currentCol+2 < BOARD_COLS and board[currentRow-1][currentCol+2] == 0 ):
-		board[currentRow-1][currentCol+2] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow-1,currentCol+2,0,False)
-		board[currentRow-1][currentCol+2] = 0
-
-		if(score>bestScore):
-			bestScore = score
-			move = (currentRow-1,currentCol+2)
-
-	if(-1 < currentRow+1 and currentRow+1 < BOARD_ROWS and -1 < currentCol-2 and currentCol-2 < BOARD_COLS and board[currentRow+1][currentCol-2] == 0 ):
-		board[currentRow+1][currentCol-2] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow+1,currentCol-2,0,False)
-		board[currentRow+1][currentCol-2] = 0
-
-		if(score>bestScore):
-			bestScore = score
-			move = (currentRow+1,currentCol-2)
-
-	if(-1 < currentRow+1 and currentRow+1 < BOARD_ROWS and -1 < currentCol+2 and currentCol+2 < BOARD_COLS and board[currentRow+1][currentCol+2] == 0 ):
-		board[currentRow+1][currentCol+2] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow+1,currentCol+2,0,False)
-		board[currentRow+1][currentCol+2] = 0
-
-		if(score>bestScore):
-			bestScore = score
-			move = (currentRow+1,currentCol+2)
-
-	if(-1 < currentRow+2 and currentRow+2 < BOARD_ROWS and -1 < currentCol-1 and currentCol-1 < BOARD_COLS and board[currentRow+2][currentCol-1] == 0 ):
-		board[currentRow+2][currentCol-1] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow+2,currentCol-1,0,False)
-		board[currentRow+2][currentCol-1] = 0
-
-		if(score>bestScore):
-			bestScore = score
-			move = (currentRow+2,currentCol-1)
-
-	if(-1 < currentRow+2 and currentRow+2 < BOARD_ROWS and -1 < currentCol+1 and currentCol+1 < BOARD_COLS and board[currentRow+2][currentCol+1] == 0 ):
-		board[currentRow+2][currentCol+1] = 2
-		score = minimax(board,1,playerOneCurrentRow,playerOneCurrentCol,currentRow+2,currentCol+1,0,False)
-		board[currentRow+2][currentCol+1] = 0
-
-		if(score>bestScore):
-			bestScore = score
-			move = (currentRow+2,currentCol+1)
-	
+	if move is None:
+		return
 
 	playerTwoCurrentRow = move[0];
 	playerTwoCurrentCol = move[1];
@@ -266,10 +206,10 @@ scores = {
 }
 
 def minimax(board, player, playerOneCurrentRow, playerOneCurrentCol, playerTwoCurrentRow, playerTwoCurrentCol , depth, isMaximizing):
-	result = player if check_lose(player) else 0
-	if result is not None:
-		return scores[result]
-
+	if depth >= MAX_DEPTH:
+		return len(get_knight_moves(board, playerTwoCurrentRow, playerTwoCurrentCol)) - len(
+			get_knight_moves(board, playerOneCurrentRow, playerOneCurrentCol)
+		)
 
 	if(player == 1):
 		currentRow = playerOneCurrentRow
@@ -277,6 +217,27 @@ def minimax(board, player, playerOneCurrentRow, playerOneCurrentCol, playerTwoCu
 	else:
 		currentRow = playerTwoCurrentRow
 		currentCol = playerTwoCurrentCol
+
+	legalMoves = get_knight_moves(board, currentRow, currentCol)
+	if len(legalMoves) == 0:
+		return scores[player]
+
+	if isMaximizing:
+		bestScore = -100000
+		for row, col in legalMoves:
+			board[row][col] = 2
+			score = minimax(board, 1, playerOneCurrentRow, playerOneCurrentCol, row, col, depth + 1, False)
+			board[row][col] = 0
+			bestScore = max(score, bestScore)
+		return bestScore
+
+	bestScore = 100000
+	for row, col in legalMoves:
+		board[row][col] = 1
+		score = minimax(board, 2, row, col, playerTwoCurrentRow, playerTwoCurrentCol, depth + 1, True)
+		board[row][col] = 0
+		bestScore = min(score, bestScore)
+	return bestScore
 	
 	if isMaximizing:
 		bestScore = -100000

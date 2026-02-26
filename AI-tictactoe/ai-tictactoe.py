@@ -199,8 +199,9 @@ def bestMove():
 				if(score>bestScore):
 					bestScore = score
 					move = (row,col)
-	
-	mark_square( move[0], move[1], 2)
+
+	if move is not None:
+		mark_square( move[0], move[1], 2)
 
 
 	
@@ -272,12 +273,13 @@ while True:
 				mark_square( clicked_row, clicked_col, player )
 				if check_win( player ):
 					game_over = True
-				
-				elif not is_board_full():
+				elif is_board_full():
+					game_over = True
+				else:
 					player = 2
 					bestMove()
 
-					if check_win( player ):
+					if check_win( player ) or is_board_full():
 						game_over = True
 
 					

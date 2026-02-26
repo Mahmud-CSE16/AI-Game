@@ -178,7 +178,10 @@ while True:
 				mark_square( clicked_row, clicked_col, player )
 				if check_win( player ):
 					game_over = True
-				player = player % 2 + 1
+				elif is_board_full():
+					game_over = True
+				else:
+					player = player % 2 + 1
 
 				draw_figures()
 

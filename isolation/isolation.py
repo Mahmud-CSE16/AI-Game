@@ -137,11 +137,23 @@ def check_lose(player):
 	)
 
 def restart():
+	global playerOneCurrentRow
+	global playerOneCurrentCol
+	global playerTwoCurrentRow
+	global playerTwoCurrentCol
+	global losePlayer
+
 	screen.fill( BG_COLOR )
 	draw_lines()
 	for row in range(BOARD_ROWS):
 		for col in range(BOARD_COLS):
 			board[row][col] = 0
+
+	playerOneCurrentRow = -1
+	playerOneCurrentCol = -1
+	playerTwoCurrentRow = -1
+	playerTwoCurrentCol = -1
+	losePlayer = 0
 
 
 
